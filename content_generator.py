@@ -37,6 +37,14 @@ Pravidlá:
 - Vráť iba samotný text postu, bez úvodných poznámok, bez úvodzoviek okolo celého textu."""
 
 
+def list_article_slugs() -> list[str]:
+    slugs = []
+    for directory in KNOWLEDGE_BASE_DIRS:
+        if directory.exists():
+            slugs.extend(p.stem for p in directory.glob("*.md"))
+    return slugs
+
+
 def find_article(slug: str) -> frontmatter.Post:
     for directory in KNOWLEDGE_BASE_DIRS:
         candidate = directory / f"{slug}.md"
