@@ -7,6 +7,30 @@
       "self_promo_allowed": true,
       "frequency_days": 14,
       "notes": ""
+    },
+    {
+      "name": "Stavba-Rekonstrukce domu svepomoci",
+      "url": "https://www.facebook.com/groups/1727047000680557/",
+      "tone": "laicky, prakticky, skusenostny (zmiesane CZ/SK publikum)",
+      "self_promo_allowed": false,
+      "frequency_days": 14,
+      "notes": "NEOVERENE: over si pravidla skupiny (reklama/self-promo) pred prvym postom, potom preset self_promo_allowed"
+    },
+    {
+      "name": "SmarterHOME.sk",
+      "url": "https://www.facebook.com/SmarterHOME.sk/",
+      "tone": "odbornejsi, technicky (firemna FB stranka, nie skupina)",
+      "self_promo_allowed": false,
+      "frequency_days": 14,
+      "notes": "TOTO JE FIREMNA STRANKA, NIE SKUPINA: over, ci strana povoluje prispevky od navstevnikov (nastavenia stranky), inak sa da len komentovat pod ich prispevkami"
+    },
+    {
+      "name": "HomeSystem.sk",
+      "url": "https://www.facebook.com/homesystem.sk/",
+      "tone": "odbornejsi, technicky (firemna FB stranka, nie skupina)",
+      "self_promo_allowed": false,
+      "frequency_days": 14,
+      "notes": "TOTO JE FIREMNA STRANKA, NIE SKUPINA: over, ci strana povoluje prispevky od navstevnikov (nastavenia stranky), inak sa da len komentovat pod ich prispevkami"
     }
   ]
 }
