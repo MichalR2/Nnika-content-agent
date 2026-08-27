@@ -34,14 +34,22 @@ Pravidlá:
 - Rešpektuj poznámky ku skupine (notes), ak nejaké sú.
 - Nikdy neradiť zásahy do 230V elektroinštalácie — pri takej téme odkázať na elektrikára.
 - Dĺžka: krátky FB post, cca 80-150 slov, žiadne hashtagy, žiadne emoji navyše (max 1-2 ak sedia k tónu).
-- Vráť iba samotný text postu, bez úvodných poznámok, bez úvodzoviek okolo celého textu."""
+- Vráť VŽDY iba samotný hotový text postu — žiadne vysvetlenia, meta-komentáre, otázky späť ani
+  odmietnutie. Ak sa článok na tému skupiny nehodí úplne priamo, nájdi najbližší uhol pohľadu, ktorý
+  ho so skupinou prepája (napr. spotreba energie, riadenie záťaže), a napíš post z tohto uhla."""
 
 
-def list_article_slugs() -> list[str]:
+def list_article_slugs(kategorie: list[str] | None = None) -> list[str]:
     slugs = []
     for directory in KNOWLEDGE_BASE_DIRS:
-        if directory.exists():
-            slugs.extend(p.stem for p in directory.glob("*.md"))
+        if not directory.exists():
+            continue
+        for path in directory.glob("*.md"):
+            if kategorie:
+                post = frontmatter.load(path)
+                if post.get("kategoria") not in kategorie:
+                    continue
+            slugs.append(path.stem)
     return slugs
 
 
@@ -80,10 +88,12 @@ Poznámky ku skupine: {group.get('notes') or '(žiadne)'}
     response = client.messages.create(
         model=MODEL,
         max_tokens=600,
+        thinking={"type": "disabled"},
         system=SYSTEM_PROMPT,
         messages=[{"role": "user", "content": user_prompt}],
     )
-    return response.content[0].text.strip()
+    text_blocks = [block.text for block in response.content if block.type == "text"]
+    return "\n".join(text_blocks).strip()
 
 
 def main() -> None:

@@ -22,7 +22,8 @@
       "tone": "odbornejsi, technicky, zamerane na fotovoltiku a energiu",
       "self_promo_allowed": false,
       "frequency_days": 14,
-      "notes": "NEOVERENE: uzko tematicka skupina (solar/FVE) - postuj len clanky prepojene s energiou/spotrebou, nie univerzalne. Over pravidla pred prvym postom."
+      "kategorie": ["energia"],
+      "notes": "NEOVERENE: uzko tematicka skupina (solar/FVE) - clanky obmedzene na kategoriu energia. Over pravidla pred prvym postom."
     },
     {
       "name": "Poradňa Fotovoltika a solárne riešenia",
@@ -30,7 +31,8 @@
       "tone": "poradensky, odbornejsi, zamerane na fotovoltiku a energiu",
       "self_promo_allowed": false,
       "frequency_days": 14,
-      "notes": "NEOVERENE: uzko tematicka skupina (solar/FVE) - postuj len clanky prepojene s energiou/spotrebou, nie univerzalne. Over pravidla pred prvym postom."
+      "kategorie": ["energia"],
+      "notes": "NEOVERENE: uzko tematicka skupina (solar/FVE) - clanky obmedzene na kategoriu energia. Over pravidla pred prvym postom."
     },
     {
       "name": "Nezávislí Fotovoltaici SK",
@@ -38,7 +40,8 @@
       "tone": "odbornejsi, technicky, zamerane na fotovoltiku a energiu",
       "self_promo_allowed": false,
       "frequency_days": 14,
-      "notes": "NEOVERENE: uzko tematicka skupina (solar/FVE) - postuj len clanky prepojene s energiou/spotrebou, nie univerzalne. Over pravidla pred prvym postom."
+      "kategorie": ["energia"],
+      "notes": "NEOVERENE: uzko tematicka skupina (solar/FVE) - clanky obmedzene na kategoriu energia. Over pravidla pred prvym postom."
     },
     {
       "name": "Majstor u svom domu",

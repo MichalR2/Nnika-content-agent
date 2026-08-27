@@ -50,11 +50,13 @@ async def echo(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
     await update.message.reply_text(update.message.text)
 
 
-def pick_article(group_name: str) -> str:
-    all_slugs = content_generator.list_article_slugs()
+def pick_article(group: dict) -> str:
+    all_slugs = content_generator.list_article_slugs(group.get("kategorie"))
+    if not all_slugs:
+        all_slugs = content_generator.list_article_slugs()
     if not all_slugs:
         raise RuntimeError("Znalostná báza neobsahuje žiadne články.")
-    used = log_store.used_slugs_for_group(group_name)
+    used = log_store.used_slugs_for_group(group["name"])
     candidates = [s for s in all_slugs if s not in used] or all_slugs
     return random.choice(candidates)
 
@@ -97,7 +99,7 @@ def find_group(name: str) -> dict | None:
 
 
 async def send_draft(chat_id: int, context: ContextTypes.DEFAULT_TYPE, group: dict) -> None:
-    slug = pick_article(group["name"])
+    slug = pick_article(group)
     draft_text = content_generator.generate_post(slug, group["name"])
 
     entry_id = uuid.uuid4().hex[:10]
