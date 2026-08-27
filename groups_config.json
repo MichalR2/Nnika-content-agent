@@ -17,20 +17,44 @@
       "notes": "NEOVERENE: over si pravidla skupiny (reklama/self-promo) pred prvym postom, potom preset self_promo_allowed"
     },
     {
-      "name": "SmarterHOME.sk",
-      "url": "https://www.facebook.com/SmarterHOME.sk/",
-      "tone": "odbornejsi, technicky (firemna FB stranka, nie skupina)",
+      "name": "Fotovoltika Slovensko Forum",
+      "url": "https://www.facebook.com/groups/291773452046227/",
+      "tone": "odbornejsi, technicky, zamerane na fotovoltiku a energiu",
       "self_promo_allowed": false,
       "frequency_days": 14,
-      "notes": "TOTO JE FIREMNA STRANKA, NIE SKUPINA: over, ci strana povoluje prispevky od navstevnikov (nastavenia stranky), inak sa da len komentovat pod ich prispevkami"
+      "notes": "NEOVERENE: uzko tematicka skupina (solar/FVE) - postuj len clanky prepojene s energiou/spotrebou, nie univerzalne. Over pravidla pred prvym postom."
     },
     {
-      "name": "HomeSystem.sk",
-      "url": "https://www.facebook.com/homesystem.sk/",
-      "tone": "odbornejsi, technicky (firemna FB stranka, nie skupina)",
+      "name": "Poradna Fotovoltika a solarne riesenia",
+      "url": "https://www.facebook.com/groups/fotovoltika/",
+      "tone": "poradensky, odbornejsi, zamerane na fotovoltiku a energiu",
       "self_promo_allowed": false,
       "frequency_days": 14,
-      "notes": "TOTO JE FIREMNA STRANKA, NIE SKUPINA: over, ci strana povoluje prispevky od navstevnikov (nastavenia stranky), inak sa da len komentovat pod ich prispevkami"
+      "notes": "NEOVERENE: uzko tematicka skupina (solar/FVE) - postuj len clanky prepojene s energiou/spotrebou, nie univerzalne. Over pravidla pred prvym postom."
+    },
+    {
+      "name": "Nezavisli Fotovoltaici SK",
+      "url": "https://www.facebook.com/groups/209709579587801/",
+      "tone": "odbornejsi, technicky, zamerane na fotovoltiku a energiu",
+      "self_promo_allowed": false,
+      "frequency_days": 14,
+      "notes": "NEOVERENE: uzko tematicka skupina (solar/FVE) - postuj len clanky prepojene s energiou/spotrebou, nie univerzalne. Over pravidla pred prvym postom."
+    },
+    {
+      "name": "Majster u svojom dome",
+      "url": "https://www.facebook.com/groups/majstordomusvom/",
+      "tone": "laicky, prakticky, kutilsky",
+      "self_promo_allowed": false,
+      "frequency_days": 14,
+      "notes": "NEOVERENE: over si pravidla skupiny (reklama/self-promo) pred prvym postom, potom preset self_promo_allowed"
+    },
+    {
+      "name": "Alternativne byvanie",
+      "url": "https://www.facebook.com/groups/alternativnebyvanie/",
+      "tone": "laicky, prakticky, zamerane na energeticku nezavislost a alternativne byvanie",
+      "self_promo_allowed": false,
+      "frequency_days": 14,
+      "notes": "NEOVERENE: over si pravidla skupiny (reklama/self-promo) pred prvym postom, potom preset self_promo_allowed"
     }
   ]
 }
