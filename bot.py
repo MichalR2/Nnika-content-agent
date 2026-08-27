@@ -1,7 +1,9 @@
 """Telegram bot pre nika-content-agent."""
+import difflib
 import logging
 import os
 import random
+import unicodedata
 import uuid
 from datetime import datetime, time, timezone
 from zoneinfo import ZoneInfo
@@ -57,15 +59,40 @@ def pick_article(group_name: str) -> str:
     return random.choice(candidates)
 
 
+def _normalize(text: str) -> str:
+    decomposed = unicodedata.normalize("NFKD", text.strip().lower())
+    return "".join(c for c in decomposed if not unicodedata.combining(c))
+
+
 def find_group(name: str) -> dict | None:
     groups = scheduler.load_groups()
-    name_lower = name.strip().lower()
+    needle = _normalize(name)
     for group in groups:
-        if group["name"].lower() == name_lower:
+        if _normalize(group["name"]) == needle:
             return group
     for group in groups:
-        if name_lower in group["name"].lower():
+        if needle in _normalize(group["name"]):
             return group
+    normalized_names = [_normalize(g["name"]) for g in groups]
+    close = difflib.get_close_matches(needle, normalized_names, n=1, cutoff=0.6)
+    if close:
+        for group, normalized in zip(groups, normalized_names):
+            if normalized == close[0]:
+                return group
+
+    # slovne porovnanie pre kratsie/ciastocne dopyty (napr. "majster" vs "majstor u svom domu")
+    needle_words = needle.split()
+    best_group, best_score = None, 0.0
+    for group, normalized in zip(groups, normalized_names):
+        name_words = normalized.split()
+        score = sum(
+            max((difflib.SequenceMatcher(None, nw, cw).ratio() for cw in name_words), default=0)
+            for nw in needle_words
+        ) / len(needle_words)
+        if score > best_score:
+            best_group, best_score = group, score
+    if best_score >= 0.75:
+        return best_group
     return None
 
 
