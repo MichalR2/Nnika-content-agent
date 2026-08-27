@@ -14,7 +14,7 @@
       "tone": "laicky, prakticky, skusenostny (zmiesane CZ/SK publikum)",
       "self_promo_allowed": false,
       "frequency_days": 14,
-      "notes": "NEOVERENE: over si pravidla skupiny (reklama/self-promo) pred prvym postom, potom preset self_promo_allowed"
+      "notes": "OVERENE 2026-08-27: verejne pravidla skupiny explicitne zakazuju reklamu/odkazy bez predchadzajucej dohody so spravcom. self_promo_allowed=false je spravne, nemenit bez dohody s adminom."
     },
     {
       "name": "Fotovoltika Slovensko Fórum",
@@ -42,22 +42,6 @@
       "frequency_days": 14,
       "kategorie": ["energia"],
       "notes": "NEOVERENE: uzko tematicka skupina (solar/FVE) - clanky obmedzene na kategoriu energia. Over pravidla pred prvym postom."
-    },
-    {
-      "name": "Majstor u svom domu",
-      "url": "https://www.facebook.com/groups/majstordomusvom/",
-      "tone": "laicky, prakticky, kutilsky",
-      "self_promo_allowed": false,
-      "frequency_days": 14,
-      "notes": "NEOVERENE: over si pravidla skupiny (reklama/self-promo) pred prvym postom, potom preset self_promo_allowed"
-    },
-    {
-      "name": "Alternatívne bývanie",
-      "url": "https://www.facebook.com/groups/alternativnebyvanie/",
-      "tone": "laicky, prakticky, zamerane na energeticku nezavislost a alternativne byvanie",
-      "self_promo_allowed": false,
-      "frequency_days": 14,
-      "notes": "NEOVERENE: over si pravidla skupiny (reklama/self-promo) pred prvym postom, potom preset self_promo_allowed"
     }
   ]
 }
