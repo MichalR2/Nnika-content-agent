@@ -1,0 +1,80 @@
+# Zadanie pre Claude Code: nika-content-agent
+
+## Kontext
+Samostatný projekt (oddelené jadro od Gabo/Nobl automatizácií), ktorý pomáha
+s obsahom pre Facebook skupiny na propagáciu Niky (chytranika.sk).
+
+Telegram bot **ChytraNikaBot** už existuje, token dodám cez `.env` (nikdy
+nevkladať natvrdo do kódu).
+
+## Umiestnenie a prostredie
+- Server: rovnaký Dell stroj ako Gabo/Nika (Debian 13/Trixie)
+- Port: 5090 (rezervované porty už obsadené: 5055=Gabo, 5080=Nika,
+  nikdy 5060/5061)
+- Priečinok: `~/Projekty/nika-content-agent/`
+
+## Štruktúra projektu
+```
+nika-content-agent/
+├── bot.py                    # Telegram bot handler
+├── content_generator.py      # Claude API - generuje drafty postov
+├── groups_config.json        # zoznam FB skupín (názov, pravidlá, tón, frekvencia)
+├── scheduler.py               # kedy navrhnúť ďalší post
+├── log.jsonl                 # história draftov, čo bolo postnuté, kedy
+├── .env                       # NIKA_TELEGRAM_TOKEN, ANTHROPIC_API_KEY (oddelené od Gabo .env)
+└── README.md
+```
+
+## Postup implementácie (v poradí, nie naraz)
+
+### Krok 1 — Echo bot
+`bot.py` s python-telegram-bot (alebo aiogram), ktorý:
+- reaguje na `/start` potvrdením že žije
+- reaguje na ľubovoľnú správu jednoduchým echom
+- cieľ: overiť že token a chat ID fungujú
+
+### Krok 2 — Content generator (samostatne testovateľný)
+`content_generator.py`:
+- funkcia, ktorá vezme jeden článok z Nika knowledge base (Flask app,
+  port 5080) a vygeneruje draft FB postu
+- parametrizovateľné podľa tónu skupiny (odborný vs. laický) — tón bude
+  prichádzať z `groups_config.json`
+- testovať cez CLI/skript predtým, než sa napojí na bota
+
+### Krok 3 — Prepojenie bot + generator
+- príkaz `/draft <skupina>` v Telegrame vygeneruje návrh a pošle ho späť
+- odpoveď užívateľa: ✅ (zaloguj ako ready-to-post) / ✏️ (over draft) / ❌ (zahoď)
+- žiadne automatické postovanie na FB — vždy len príprava, human posts manuálne
+
+### Krok 4 — Scheduler (až keď 1-3 spoľahlivo fungujú)
+- pravidelné pripomenutie (napr. 1x týždenne) — "čas na ďalší post do skupiny X"
+- rešpektuje frekvenčné limity z `groups_config.json` (napr. max 1x za 2 týždne
+  na skupinu, aby nešlo o spam)
+
+## groups_config.json — štruktúra (príklad)
+```json
+{
+  "groups": [
+    {
+      "name": "STAVIAME SVOJPOMOCNE (sk)",
+      "url": "https://www.facebook.com/groups/staviame.svojpomocne",
+      "tone": "laicky, prakticky, bez odborneho zargonu",
+      "self_promo_allowed": true,
+      "frequency_days": 14,
+      "notes": ""
+    }
+  ]
+}
+```
+(Skutočné dáta doplní Michal po ručnom overení skupín vo FB.)
+
+## Bezpečnostné pravidlá (nevyjednateľné)
+- Žiadne automatické prihlasovanie/browser automation na Facebook (riziko
+  banu účtu) — bot iba pripravuje obsah, človek postuje ručne
+- Token a API kľúče len v `.env`, nikdy v kóde ani v gite
+- `.env` pridať do `.gitignore` hneď na začiatku, ak sa zakladá git repo
+
+## Prvý reálny míľnik
+Bot raz týždenne pošle do Telegramu 1 návrh postu pre 1 konkrétnu skupinu.
+Michal odpovie ✅/✏️/❌. Po 2 týždňoch stabilnej prevádzky sa pridávajú
+ďalšie skupiny a plná automatizácia scheduleru.

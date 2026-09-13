@@ -89,6 +89,10 @@ Poznámky ku skupine: {group.get('notes') or '(žiadne)'}
         model=MODEL,
         max_tokens=600,
         thinking={"type": "disabled"},
+        # Sonnet 5 beží bez `effort` na default `high`. Na 80-150 slovový FB post
+        # z jedného dodaného článku je to zbytočné — `low` ušetrí tokeny bez
+        # dopadu na kvalitu. Ak by posty začali byť ploché, skús "medium".
+        output_config={"effort": "low"},
         system=SYSTEM_PROMPT,
         messages=[{"role": "user", "content": user_prompt}],
     )
