@@ -78,12 +78,15 @@ class HookReviewOfflineTest(unittest.TestCase):
         self.assertTrue(result.final_text.endswith(DRAFT.split("\n", 1)[1]))
         self.assertEqual(len(result.data["weaknesses"]), 3)
 
-    def test_video_hook_replaced_in_script(self):
+    def test_video_review_is_only_suggestion(self):
         result = hook_review.review(
             SCRIPT, kind="video", draft_id="v1", call_model=lambda *a: fake_output()
         )
-        self.assertIn("## ÚVOD\n\nLED na stmievači bliká?", result.final_text)
-        self.assertIn("Som umelá inteligencia.", result.final_text)
+        self.assertTrue(result.promise_ok)
+        self.assertFalse(result.applied)
+        self.assertEqual(result.final_text, SCRIPT)
+        self.assertIn("scenár neupravený", hook_review.format_note(result))
+        self.assertFalse(self.log_entries()[0]["applied"])
 
     def test_promise_fail_keeps_original_and_marks_note(self):
         result = hook_review.review(

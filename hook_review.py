@@ -137,8 +137,14 @@ class HookReview:
         return self.data["improved_hook"] if self.promise_ok else self.original_hook
 
     @property
+    def applied(self) -> bool:
+        """Hook sa do textu vkladá len pri FB poste. Pri videu je review iba návrh —
+        nová prvá veta by sa bila so zvyškom úvodu, ten treba prestavať ručne."""
+        return self.promise_ok and self.kind != "video"
+
+    @property
     def final_text(self) -> str:
-        if not self.promise_ok:
+        if not self.applied:
             return self.original_text
         return replace_hook(self.original_text, self.original_hook, self.applied_hook)
 
@@ -211,6 +217,7 @@ def _log(result: HookReview) -> None:
         "error": result.error,
         "original_hook": result.original_hook,
         "new_hook": result.applied_hook if result.ok else result.original_hook,
+        "applied": result.applied,
     }
     if result.ok:
         entry.update(
@@ -280,7 +287,11 @@ def format_note(result: HookReview) -> str:
         f"{DIAGNOSTIC_LABELS[name]} {data['scores'][name]}/5" for name in DIAGNOSTICS
     )
     lines = []
-    if result.promise_ok:
+    if result.promise_ok and result.kind == "video":
+        lines.append(f"🪝 Návrh hooku (scenár neupravený): „{data['improved_hook']}“")
+        lines.append(f"Čo mení: {data['changes']}")
+        lines.append(f"Pôvodný: „{result.original_hook}“")
+    elif result.promise_ok:
         lines.append(f"🪝 Hook: {data['changes']}")
         lines.append(f"Pôvodný: „{result.original_hook}“")
     else:
@@ -310,6 +321,9 @@ def main() -> None:
     print(f"PO:   {result.applied_hook if result.ok else result.original_hook}")
     print()
     print(format_note(result))
+    if result.applied:
+        print("\n--- celý text po úprave ---")
+        print(result.final_text)
 
 
 if __name__ == "__main__":

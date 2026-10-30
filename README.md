@@ -59,7 +59,8 @@ Spustenie:
   - prompt: `prompts/hook_review.md` (upravuj voľne, kód sa nemení)
   - model, effort, zapnutie: `agent_config.json` → `hook_review`
   - log: `hook_reviews.jsonl` (draft id, pôvodný/nový hook, scores, promise_check), mimo gitu
-  - video scenár ručne (nič neprepisuje, len vypíše pred/po):
+  - video scenár ručne — len návrh, scenár sa neprepisuje (nová prvá veta by sa
+    bila so zvyškom úvodu, ten treba prestavať ručne):
     ```bash
     ./.venv/bin/python3 hook_review.py --video ../video/nika_vysvetluje_01.md
     ```
