@@ -1,0 +1,8 @@
+{
+  "hook_review": {
+    "enabled": true,
+    "model": "claude-sonnet-5",
+    "effort": "medium",
+    "max_tokens": 8000
+  }
+}

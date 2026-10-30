@@ -20,6 +20,7 @@ from telegram.ext import (
 )
 
 import content_generator
+import hook_review
 import log_store
 import scheduler
 
@@ -100,9 +101,11 @@ def find_group(name: str) -> dict | None:
 
 async def send_draft(chat_id: int, context: ContextTypes.DEFAULT_TYPE, group: dict) -> None:
     slug = pick_article(group)
-    draft_text = content_generator.generate_post(slug, group["name"])
+    original_draft = content_generator.generate_post(slug, group["name"])
 
     entry_id = uuid.uuid4().hex[:10]
+    hook = hook_review.review(original_draft, kind="post", draft_id=entry_id)
+    draft_text = hook.final_text
     log_store.append(
         {
             "id": entry_id,
@@ -110,6 +113,8 @@ async def send_draft(chat_id: int, context: ContextTypes.DEFAULT_TYPE, group: di
             "group": group["name"],
             "slug": slug,
             "draft": draft_text,
+            "draft_original": original_draft,
+            "hook_review": "ok" if hook.promise_ok else ("promise_fail" if hook.ok else "failed"),
             "status": "sent",
         }
     )
@@ -123,9 +128,13 @@ async def send_draft(chat_id: int, context: ContextTypes.DEFAULT_TYPE, group: di
             ]
         ]
     )
+    warning = "⚠️ SKONTROLUJ HOOK — návrh nesedel s obsahom\n" if hook.ok and not hook.promise_ok else ""
     await context.bot.send_message(
         chat_id=chat_id,
-        text=f"📋 Skupina: {group['name']}\nČlánok: {slug}\n\n{draft_text}",
+        text=(
+            f"{warning}📋 Skupina: {group['name']}\nČlánok: {slug}\n\n{draft_text}"
+            f"\n\n──────────\n{hook_review.format_note(hook)}"
+        ),
         reply_markup=keyboard,
     )
 

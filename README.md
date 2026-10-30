@@ -49,6 +49,23 @@ Spustenie:
   `log.jsonl`), automaticky pošle nový draft na `NIKA_CHAT_ID`. Logiku "kto je
   na rade" vieš overiť samostatne: `./.venv/bin/python3 scheduler.py`.
 
+- **Hook review**: hotovo (`hook_review.py`). Každý draft z `/draft` aj
+  zo schedulera pred odoslaním do Telegramu prejde kontrolou prvého riadku
+  (diagnostiky delay / confusion / irrelevance / disinterest, skóre 1–5, kde 5 = ok).
+  Do Telegramu ide draft s vymeneným hookom, pod ním „🪝 Hook: čo sa zmenilo a prečo“
+  a 2 alternatívy. Ak `promise_check` = false (návrh sľubuje viac, než post obsahuje),
+  správa je označená ⚠️ a ostáva pôvodný hook. Ak review zlyhá, draft ide bez úpravy
+  s poznámkou „Hook review neprebehla“.
+  - prompt: `prompts/hook_review.md` (upravuj voľne, kód sa nemení)
+  - model, effort, zapnutie: `agent_config.json` → `hook_review`
+  - log: `hook_reviews.jsonl` (draft id, pôvodný/nový hook, scores, promise_check), mimo gitu
+  - video scenár ručne (nič neprepisuje, len vypíše pred/po):
+    ```bash
+    ./.venv/bin/python3 hook_review.py --video ../video/nika_vysvetluje_01.md
+    ```
+  - testy: `./.venv/bin/python3 -m unittest test_hook_review -v` (bez API),
+    `./.venv/bin/python3 test_hook_review.py --live` (2 vzorky cez API)
+
 ## Súbory
 
 - `bot.py` — Telegram bot handler (`/start`, echo, `/draft`, reakcie, denný scheduler job)
@@ -57,7 +74,10 @@ Spustenie:
 - `scheduler.py` — rozhoduje, ktorá skupina je na rade podľa `frequency_days`
 - `groups_config.json` — zoznam FB skupín (názov, tón, frekvencia, pravidlá)
   — reálne dáta dopĺňa Michal po ručnom overení skupín na FB
+- `hook_review.py` — kontrola a oprava hooku (prompt v `prompts/hook_review.md`)
+- `agent_config.json` — nastavenia agenta (model pre hook review)
 - `log.jsonl` — história draftov a ich stavov, mimo gitu
+- `hook_reviews.jsonl` — história hook review, mimo gitu
 
 ## Bezpečnostné pravidlá
 

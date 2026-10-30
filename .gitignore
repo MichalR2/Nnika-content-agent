@@ -4,3 +4,4 @@ __pycache__/
 *.pyc
 log.jsonl
 *.log
+hook_reviews.jsonl
