@@ -13,10 +13,18 @@ znalostnej bázy, ku ktorému text patrí. Posúď text podľa PRAVIDIEL OBSAHU 
    problém. Osobné údaje ľudí → vážny problém.
 3. **Hook** (prvý riadok, pri Reeli prvá veta): konkrétny, bez zakázaných fráz, bez
    clickbaitu a VEĽKÝCH PÍSMEN, a nesmie sľubovať viac, než text vysvetlí.
-4. **Hlas Niky:** pomáha, nepredáva; nevnucuje produkt ani značku; vyká; úprimne
-   priznáva nevýhody a neoverené veci.
+4. **Hlas Niky:** pomáha, nepredáva; nevnucuje produkt ani značku; úprimne
+   priznáva nevýhody a neoverené veci. Nika čitateľom **vyká** — každé tykanie
+   („tvoju“, „vieš“, „pozri“) nahlás ako samostatný problém.
 5. **Forma:** dĺžka, emoji, hashtagy, záverečný odkaz na článok; pri Reeli počet kariet
    a že pointa je vnútri, nie odrezaná.
+
+## Keď je článok len odhad
+
+Ak článok prišiel „odhadom podľa zhody slov“ a téma textu s ním zjavne nesúvisí,
+nehlás „text nezodpovedá článku“ a nenavrhuj prepísať text na tému toho článku.
+Text je vtedy bez zdroja: napíš, že k nemu chýba článok (aj odkaz), a jeho fakty
+ber ako neoverené.
 
 ## Ako hodnotiť
 
