@@ -1,5 +1,7 @@
 """Telegram bot pre nika-content-agent."""
+import asyncio
 import difflib
+import json
 import logging
 import os
 import random
@@ -19,7 +21,9 @@ from telegram.ext import (
     filters,
 )
 
+import content_check
 import content_generator
+import fb_audit
 import hook_review
 import log_store
 import scheduler
@@ -36,6 +40,38 @@ logging.basicConfig(
 logging.getLogger("httpx").setLevel(logging.WARNING)  # inak loguje URL s tokenom
 logger = logging.getLogger(__name__)
 
+TELEGRAM_MAX = 4000
+MIN_ZNAKOV_NA_KONTROLU = 60
+CONFIG_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "agent_config.json")
+
+
+def _config(section: str) -> dict:
+    try:
+        with open(CONFIG_PATH, encoding="utf-8") as f:
+            return json.load(f).get(section, {})
+    except (OSError, ValueError):
+        return {}
+
+
+def is_owner(update: Update) -> bool:
+    """Bot je verejne dohľadateľný; kontrola aj drafty volajú platené API,
+    preto reaguje len na Michalov chat (NIKA_CHAT_ID)."""
+    return bool(CHAT_ID) and update.effective_chat is not None \
+        and str(update.effective_chat.id) == str(CHAT_ID)
+
+
+async def send_long(context: ContextTypes.DEFAULT_TYPE, chat_id: int, text: str) -> None:
+    """Telegram berie max 4096 znakov — dlhý report rozdelíme po odsekoch."""
+    chunk = ""
+    for part in text.split("\n\n"):
+        if chunk and len(chunk) + len(part) + 2 > TELEGRAM_MAX:
+            await context.bot.send_message(chat_id=chat_id, text=chunk)
+            chunk = ""
+        chunk = f"{chunk}\n\n{part}" if chunk else part[:TELEGRAM_MAX]
+    if chunk:
+        await context.bot.send_message(chat_id=chat_id, text=chunk)
+
+
 STATUS_LABELS = {
     "ready_to_post": "✅ ready to post",
     "needs_edit": "✏️ over draft",
@@ -47,8 +83,77 @@ async def start(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
     await update.message.reply_text(f"Žijem. Chat ID: {update.effective_chat.id}")
 
 
-async def echo(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
-    await update.message.reply_text(update.message.text)
+def _text_after_command(update: Update) -> str:
+    """Text za príkazom so zachovanými riadkami (context.args ich zahodí).
+    Ak je príkaz odpoveďou na správu, kontroluje sa tá správa."""
+    message = update.message
+    if message.reply_to_message and (message.reply_to_message.text or message.reply_to_message.caption):
+        return message.reply_to_message.text or message.reply_to_message.caption
+    parts = (message.text or "").split(maxsplit=1)
+    return parts[1] if len(parts) > 1 else ""
+
+
+async def run_check(update: Update, context: ContextTypes.DEFAULT_TYPE, text: str, kind: str) -> None:
+    await update.message.reply_text("Kontrolujem podľa pravidiel Niky…")
+    result = await asyncio.to_thread(content_check.check, text, kind, "telegram")
+    await send_long(context, update.effective_chat.id, content_check.format_report(result))
+
+
+async def kontrola_command(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
+    if not is_owner(update):
+        return
+    kind = "reel" if (update.message.text or "").lower().startswith("/kontrolareel") else "post"
+    text = _text_after_command(update)
+    if not text.strip():
+        await update.message.reply_text(
+            "Pošli text od Muse takto:\n/kontrola <text príspevku>\n/kontrolareel <text videa>\n\n"
+            "Alebo text len vlož do chatu, skontrolujem ho ako príspevok.")
+        return
+    await run_check(update, context, text, kind)
+
+
+async def plain_text(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
+    """Vložený text od Muse sa skontroluje rovno ako príspevok."""
+    if not is_owner(update):
+        return
+    text = update.message.text or ""
+    if len(text.strip()) < MIN_ZNAKOV_NA_KONTROLU:
+        await update.message.reply_text(
+            "Na kontrolu mi vlož celý text príspevku (alebo /kontrolareel pre video).")
+        return
+    await run_check(update, context, text, "post")
+
+
+async def audit_command(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
+    if not is_owner(update):
+        return
+    await update.message.reply_text("Kontrolujem nové príspevky na FB stránke…")
+    report = await asyncio.to_thread(fb_audit.run)
+    await send_long(context, update.effective_chat.id, report or "Nič nové na FB stránke. ✅")
+
+
+async def daily_audit(context: ContextTypes.DEFAULT_TYPE) -> None:
+    if not CHAT_ID:
+        return
+    try:
+        report = await asyncio.to_thread(fb_audit.run)
+    except Exception:
+        logger.exception("Denná kontrola FB zlyhala")
+        report = "⚠️ Denná kontrola FB stránky zlyhala, pozri log bota."
+    if report:
+        await send_long(context, int(CHAT_ID), report)
+        _zapis_udalost(report.split("\n", 1)[0])
+
+
+def _zapis_udalost(text: str) -> None:
+    """Gabo nevidí správy iných botov — do jeho denníka udalostí len prvý riadok."""
+    try:
+        import sys
+        sys.path.insert(0, "/home/michal/.nanobot")
+        import gabo_udalosti
+        gabo_udalosti.zapis("nika_kontrola", text)
+    except Exception:
+        pass
 
 
 def pick_article(group: dict) -> str:
@@ -140,6 +245,8 @@ async def send_draft(chat_id: int, context: ContextTypes.DEFAULT_TYPE, group: di
 
 
 async def draft_command(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
+    if not is_owner(update):
+        return
     if not context.args:
         names = "\n".join(f"- {g['name']}" for g in scheduler.load_groups())
         await update.message.reply_text(
@@ -163,6 +270,8 @@ async def draft_command(update: Update, context: ContextTypes.DEFAULT_TYPE) -> N
 async def on_reaction(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
     query = update.callback_query
     await query.answer()
+    if not is_owner(update):
+        return
 
     _, action, entry_id = query.data.split(":", 2)
     status = {"ready": "ready_to_post", "edit": "needs_edit", "reject": "rejected"}.get(action)
@@ -182,6 +291,8 @@ async def daily_check(context: ContextTypes.DEFAULT_TYPE) -> None:
     if not CHAT_ID:
         logger.warning("NIKA_CHAT_ID nie je nastavené, scheduler nemá kam písať.")
         return
+    if not _config("skupiny_drafty").get("enabled", True):
+        return
     for group in scheduler.due_groups():
         try:
             await send_draft(int(CHAT_ID), context, group)
@@ -193,12 +304,18 @@ def main() -> None:
     app = Application.builder().token(TOKEN).build()
     app.add_handler(CommandHandler("start", start))
     app.add_handler(CommandHandler("draft", draft_command))
+    app.add_handler(CommandHandler(["kontrola", "kontrolareel"], kontrola_command))
+    app.add_handler(CommandHandler("fb", audit_command))
     app.add_handler(CallbackQueryHandler(on_reaction, pattern=r"^react:"))
-    app.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, echo))
+    app.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, plain_text))
 
     if app.job_queue is not None:
         app.job_queue.run_daily(
             daily_check, time=time(hour=9, minute=0, tzinfo=ZoneInfo("Europe/Bratislava"))
+        )
+        # posty idú von okolo 20:00-20:30, kontrola po nich
+        app.job_queue.run_daily(
+            daily_audit, time=time(hour=21, minute=30, tzinfo=ZoneInfo("Europe/Bratislava"))
         )
     else:
         logger.warning("JobQueue nie je dostupný — scheduler nebude bežať.")

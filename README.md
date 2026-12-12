@@ -85,3 +85,25 @@ Spustenie:
 - Žiadna browser automatizácia na Facebook — riziko banu účtu
 - Token a API kľúče len v `.env`, nikdy v kóde ani v gite
 - Žiadne automatické postovanie — vždy len príprava, človek postuje ručne
+
+## Kontrola obsahu od Muse (12/2026)
+
+Obsah na FB stránku Niky pripravuje Meta Muse AI. Bot ho kontroluje podľa
+`../PRAVIDLA_OBSAHU_Muse.md` (jediný zdroj pravidiel) a voči článku zo znalostnej bázy.
+
+- **Pred zverejnením:** text od Muse vlož do chatu s botom (skontroluje ho ako príspevok),
+  alebo `/kontrola <text>`, `/kontrolareel <text videa>`; príkaz ako odpoveď na správu
+  skontroluje tú správu. Odpoveď: ✅ / ✏️ / ⛔ + konkrétne problémy a návrhy opráv.
+- **Po zverejnení:** denne o 21:30 `fb_audit.py` načíta nové príspevky a Reels stránky
+  (FB token z `../credentials.env`) a pošle report; keď nie je nič nové, mlčí.
+  Ručne kedykoľvek `/fb`. Stav skontrolovaných postov: `fb_audit_state.json`.
+- Bot reaguje **len na `NIKA_CHAT_ID`** (verejne dohľadateľný bot, platené API).
+- Prompt `prompts/content_check.md`, model a denný strop (`max_za_den`) v
+  `agent_config.json` → `content_check`. Log: `content_checks.jsonl`.
+- Automatické drafty do skupín (9:00) vypneš v `agent_config.json` →
+  `skupiny_drafty.enabled: false`.
+- CLI test: `./.venv/bin/python3 content_check.py <subor.txt>`,
+  `./.venv/bin/python3 fb_audit.py` (bez `--uloz` nič neukladá).
+
+Služba: `nika-content-agent.service` (kópia v `systemd/`), reštart
+`sudo systemctl restart nika-content-agent`, log `journalctl -u nika-content-agent -n 50`.

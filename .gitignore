@@ -5,3 +5,5 @@ __pycache__/
 log.jsonl
 *.log
 hook_reviews.jsonl
+content_checks.jsonl
+fb_audit_state.json

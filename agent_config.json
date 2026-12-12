@@ -4,5 +4,16 @@
     "model": "claude-sonnet-5",
     "effort": "medium",
     "max_tokens": 8000
+  },
+  "content_check": {
+    "enabled": true,
+    "model": "claude-sonnet-5",
+    "effort": "medium",
+    "max_tokens": 8000,
+    "max_za_den": 40,
+    "max_znakov": 6000
+  },
+  "skupiny_drafty": {
+    "enabled": true
   }
 }

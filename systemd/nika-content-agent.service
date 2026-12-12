@@ -1,0 +1,24 @@
+[Unit]
+Description=Nika — Telegram bot: kontrola obsahu od Muse (/kontrola), denná kontrola FB 21:30, drafty do skupín
+Documentation=file:/home/michal/projekty/nika/nika-content-agent/README.md
+Wants=network-online.target
+After=network-online.target
+# StartLimit* patria SEM do [Unit] — v [Service] ich systemd ticho ignoruje
+StartLimitIntervalSec=600
+StartLimitBurst=5
+
+[Service]
+Type=simple
+User=michal
+Group=michal
+# tajomstvá bota (NIKA_TELEGRAM_TOKEN, ANTHROPIC_API_KEY, NIKA_CHAT_ID) číta load_dotenv()
+# z .env v tomto priečinku; FB token z ../credentials.env (spoločný s Nikou)
+WorkingDirectory=/home/michal/projekty/nika/nika-content-agent
+ExecStart=/home/michal/projekty/nika/nika-content-agent/.venv/bin/python -u bot.py
+Restart=on-failure
+RestartSec=10
+NoNewPrivileges=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target
