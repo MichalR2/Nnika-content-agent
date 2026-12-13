@@ -9,6 +9,10 @@ Kontrola je len poradná: nič neupravuje ani nezverejňuje. Každý beh sa zap�
 content_checks.jsonl a počet behov za deň je obmedzený (agent_config.json →
 content_check.max_za_den), aby verejný bot nevedel minúť API kredit.
 
+Modul importuje aj Nika server (api/muse.py, endpoint /api/muse/kontrola pre Muse).
+Preto pri importe nesmie nič načítať do prostredia — .env bota (Telegram token)
+sa načíta len v bot.py a v CLI main().
+
 CLI (volá Claude API):
     ./.venv/bin/python3 content_check.py <subor.txt>
     ./.venv/bin/python3 content_check.py --reel <subor.txt>
@@ -26,8 +30,6 @@ from typing import Callable
 import frontmatter
 from anthropic import Anthropic
 from dotenv import load_dotenv
-
-load_dotenv()
 
 logger = logging.getLogger(__name__)
 
@@ -54,6 +56,7 @@ DEFAULT_CONFIG = {
 KIND_LABELS = {
     "post": "Facebook príspevok (text)",
     "reel": "Reel / video (k dispozícii je len popis alebo hovorený text, obraz ani zvuk nevidíš)",
+    "story": "Facebook príbeh / story (k dispozícii je len text, obraz nevidíš)",
 }
 VERDICTS = ("ok", "upravit", "nezverejnovat")
 VERDICT_LABELS = {
@@ -171,6 +174,7 @@ class CheckResult:
     article_how: str = ""
     data: dict | None = None
     extra: dict = field(default_factory=dict)
+    limit_reached: bool = False   # odmietnuté pre denný limit (API vráti 429, nie 503)
 
 
 def _call_model(system: str, user: str, config: dict) -> dict:
@@ -214,7 +218,8 @@ Text na kontrolu:
 {article_part}"""
 
 
-def _today_count() -> int:
+def today_count(source: str | None = None) -> int:
+    """Počet dnešných volaní modelu (UTC deň); so source len z daného zdroja."""
     if not LOG_PATH.exists():
         return 0
     today = datetime.now(timezone.utc).date().isoformat()
@@ -224,7 +229,8 @@ def _today_count() -> int:
             entry = json.loads(line)
         except ValueError:
             continue
-        if entry.get("timestamp", "").startswith(today) and entry.get("called_model"):
+        if (entry.get("timestamp", "").startswith(today) and entry.get("called_model")
+                and (source is None or entry.get("source") == source)):
             count += 1
     return count
 
@@ -274,8 +280,13 @@ def check(
     source: str = "manual",
     extra: dict | None = None,
     call_model: Callable[[str, str, dict], dict] = _call_model,
+    article_override: tuple[Article | None, str] | None = None,
 ) -> CheckResult:
-    """Skontroluje text. Nikdy nevyhodí výnimku — chyba skončí ako ok=False s error."""
+    """Skontroluje text. Nikdy nevyhodí výnimku — chyba skončí ako ok=False s error.
+
+    article_override=(článok alebo None, ako sa určil) preskočí hľadanie článku —
+    API ho určí z article_url a pri neplatnom odkaze nechce odhad podľa slov.
+    """
     config = load_config()
     text = text.strip()
     result = CheckResult(kind=kind, source=source, text=text, model=config["model"],
@@ -288,9 +299,13 @@ def check(
             raise ValueError("prázdny text")
         if len(text) > config["max_znakov"]:
             raise ValueError(f"text je dlhší ako {config['max_znakov']} znakov")
-        if _today_count() >= config["max_za_den"]:
+        if today_count() >= config["max_za_den"]:
+            result.limit_reached = True
             raise RuntimeError(f"denný limit {config['max_za_den']} kontrol je vyčerpaný")
-        result.article, result.article_how = find_article(text, load_articles())
+        if article_override is not None:
+            result.article, result.article_how = article_override
+        else:
+            result.article, result.article_how = find_article(text, load_articles())
         called = True
         raw = call_model(_build_system(),
                          _build_user(kind, text, result.article, result.article_how), config)
@@ -332,6 +347,7 @@ def format_report(result: CheckResult, title: str = "") -> str:
 
 
 def main() -> None:
+    load_dotenv()
     parser = argparse.ArgumentParser(description="Kontrola textu podľa pravidiel obsahu Niky.")
     parser.add_argument("path", help="Súbor s textom príspevku")
     parser.add_argument("--reel", action="store_true", help="Text je popis/scenár Reelu")
