@@ -15,6 +15,7 @@ CLI (číta FB, volá Claude API, vypíše report; stav uloží len s --uloz):
 import argparse
 import json
 import logging
+import re
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -34,6 +35,13 @@ GRAPH = "https://graph.facebook.com/v25.0"
 TIMEOUT_S = 15
 PRVY_BEH_DNI = 3
 MAX_NA_BEH = 10          # poistka: viac nových postov za deň nečakáme
+# UTM, ktoré k odkazu na článok pridáva server Niky pri nahratí Reelu (meranie
+# návštev). Muse ho nepíše a pravidlá ho neporušuje — pred kontrolou sa odstráni.
+UTM_RE = re.compile(r"(https://chytranika\.sk/clanok/[a-z0-9-]+)\?utm_[^\s]*")
+
+
+def _bez_utm(text: str) -> str:
+    return UTM_RE.sub(r"\1", text)
 
 
 def _settings() -> tuple[str, str] | None:
@@ -91,19 +99,23 @@ def fetch_new(page_id: str, token: str, state: dict) -> list[dict]:
 
     reels = _get(f"{page_id}/video_reels", token, limit=25,
                  fields="id,description,created_time,published,post_id")
-    post_ids = {i["id"].split("_")[-1] for i in items}
+    podla_post_id = {i["id"].split("_")[-1]: i for i in items}
     for r in reels.get("data", []):
+        if r.get("post_id") and r["post_id"] in podla_post_id:
+            # Reel sa objaví aj medzi príspevkami — kontrolovať podľa pravidiel Reelu
+            podla_post_id[r["post_id"]]["kind"] = "reel"
+            continue
         rid = f"reel_{r['id']}"
         created = datetime.fromisoformat(r["created_time"].replace("+0000", "+00:00"))
         if (rid in checked or r.get("published") is False or created < since_dt
                 or not (r.get("description") or "").strip()):
             continue
-        if r.get("post_id") and r["post_id"] in post_ids:
-            continue   # ten istý obsah už ide ako príspevok
         items.append({"id": rid, "kind": "reel", "text": r["description"],
                       "created": r["created_time"],
                       "link": f"https://www.facebook.com/reel/{r['id']}"})
 
+    for item in items:
+        item["text"] = _bez_utm(item["text"])
     items.sort(key=lambda i: i["created"])
     return items[:MAX_NA_BEH]
 
