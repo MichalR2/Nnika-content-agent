@@ -39,6 +39,7 @@ logging.basicConfig(
     level=logging.INFO,
 )
 logging.getLogger("httpx").setLevel(logging.WARNING)  # inak loguje URL s tokenom
+logging.getLogger("apscheduler").setLevel(logging.WARNING)  # job každých 30 s by zahltil log
 logger = logging.getLogger(__name__)
 
 TELEGRAM_MAX = 4000
