@@ -26,6 +26,7 @@ import content_generator
 import fb_audit
 import hook_review
 import log_store
+import reel_schvalenie
 import scheduler
 
 load_dotenv()
@@ -287,6 +288,44 @@ async def on_reaction(update: Update, context: ContextTypes.DEFAULT_TYPE) -> Non
     await query.edit_message_text(text=f"{original_text}\n\n— {STATUS_LABELS[status]}")
 
 
+async def reely_na_schvalenie(context: ContextTypes.DEFAULT_TYPE) -> None:
+    """Pošle Michalovi hotové Reely od Muse s tlačidlami Zverejniť / Zamietnuť."""
+    if not CHAT_ID:
+        return
+    for subor, data in await asyncio.to_thread(reel_schvalenie.caka_na_odoslanie):
+        cid = data["check_id"]
+        keyboard = InlineKeyboardMarkup([[
+            InlineKeyboardButton("✅ Zverejniť", callback_data=f"reel:ok:{cid}"),
+            InlineKeyboardButton("❌ Zamietnuť", callback_data=f"reel:no:{cid}"),
+        ]])
+        try:
+            with open(data["video"], "rb") as video:
+                await context.bot.send_video(
+                    chat_id=int(CHAT_ID), video=video, supports_streaming=True,
+                    caption=reel_schvalenie.popis_spravy(data), reply_markup=keyboard,
+                    read_timeout=120, write_timeout=120)
+        except Exception:
+            logger.exception("Poslanie Reelu %s na schválenie zlyhalo", cid[-8:])
+            continue     # skúsi sa znova o 30 s
+        reel_schvalenie.oznac_odoslane(subor)
+        _zapis_udalost(f"🎬 Reel od Muse na schválenie ({cid[-8:]})")
+
+
+async def on_reel_decision(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
+    query = update.callback_query
+    await query.answer()
+    if not is_owner(update):
+        return
+    _, akcia, cid = query.data.split(":", 2)
+    rozhodnutie = reel_schvalenie.zapis_rozhodnutie(cid, akcia)
+    if rozhodnutie is None:
+        return
+    stav = ("⏳ Zverejňujem s označením AI… výsledok príde v správe."
+            if rozhodnutie == "zverejnit" else "❌ Zamietnuté, na FB nejde.")
+    await query.edit_message_caption(
+        caption=f"{query.message.caption or ''}\n\n— {stav}"[:1024], reply_markup=None)
+
+
 async def daily_check(context: ContextTypes.DEFAULT_TYPE) -> None:
     if not CHAT_ID:
         logger.warning("NIKA_CHAT_ID nie je nastavené, scheduler nemá kam písať.")
@@ -307,12 +346,14 @@ def main() -> None:
     app.add_handler(CommandHandler(["kontrola", "kontrolareel"], kontrola_command))
     app.add_handler(CommandHandler("fb", audit_command))
     app.add_handler(CallbackQueryHandler(on_reaction, pattern=r"^react:"))
+    app.add_handler(CallbackQueryHandler(on_reel_decision, pattern=r"^reel:(ok|no):[0-9a-f]{32}$"))
     app.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, plain_text))
 
     if app.job_queue is not None:
         app.job_queue.run_daily(
             daily_check, time=time(hour=9, minute=0, tzinfo=ZoneInfo("Europe/Bratislava"))
         )
+        app.job_queue.run_repeating(reely_na_schvalenie, interval=30, first=10)
         # posty idú von okolo 20:00-20:30, kontrola po nich
         app.job_queue.run_daily(
             daily_audit, time=time(hour=21, minute=30, tzinfo=ZoneInfo("Europe/Bratislava"))
